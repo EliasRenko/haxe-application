@@ -5,28 +5,30 @@ import math.Vec2;
 import physics.shapes.*;
 import physics.data.*;
 
-/** A base collision shape */
 class Shape {
-        /** The state of this shape, if inactive can be ignored in results */
-    public var active : Bool = true;
-        /** The name of this shape, to help in debugging */
-    public var name : String = 'shape';
-        /** A generic data object where you can store anything you want, for later use */
-    public var data : Dynamic;
-        /** A list of tags to use for marking shapes with data for later use, by key/value */
-    public var tags : Map<String, String>;
-        /** The position of this shape */
-    public var position ( get, set ) : Vec2;
-        /** The x position of this shape */
-    public var x ( get, set ) : Float;
-        /** The y position of this shape */
-    public var y ( get, set ) : Float;
-        /** The rotation of this shape, in degrees */
-    public var rotation ( get, set ) : Float;
-        /** The scale in the x direction of this shape */
-    public var scaleX ( get, set ) : Float;
-        /** The scale in the y direction of this shape */
-    public var scaleY ( get, set ) : Float;
+	/** The state of this shape, if inactive can be ignored in results */
+	public var active:Bool = true;
+
+	/** The name of this shape, to help in debugging */
+	public var name:String = 'shape';
+
+	/** The position of this shape */
+	public var position(get, set):Vec2;
+
+	/** The x position of this shape */
+	public var x(get, set):Float;
+
+	/** The y position of this shape */
+	public var y(get, set):Float;
+
+	/** The rotation of this shape, in degrees */
+	public var rotation(get, set):Float;
+
+	/** The scale in the x direction of this shape */
+	public var scaleX(get, set):Float;
+
+	/** The scale in the y direction of this shape */
+	public var scaleY(get, set):Float;
 
     var _position : Vec2;
     var _rotation : Float = 0;
@@ -39,11 +41,7 @@ class Shape {
     var _transformed : Bool = false;
     var _transformMatrix : Matrix2D;
 
-    /** Create a new shape at give position x,y */
     public function new( _x:Float, _y:Float ) {
-
-        tags = new Map();
-
         _position = new Vec2(_x,_y);
         _scale = new Vec2(1,1);
         _rotation = 0;

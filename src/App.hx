@@ -35,6 +35,7 @@ class App extends Runtime {
         
         super.init();
 
+        __audio = new Audio(this);
         __resources = new Resources(this);
         __input = new Input(this);
         __renderer = new Renderer(this);
