@@ -101,10 +101,52 @@ class BakedFontData {
         }
     }
 
+    public function exportPackage(basePath:String, sources:Array<{ name:String, sourceBase64:String, size:Int }>):Void {
+        var tgaPath = basePath + ".tga";
+        TGAExporter.saveToTGA(textureData, tgaPath);
+        var lastSlash = Std.int(Math.max(basePath.lastIndexOf("/"), basePath.lastIndexOf("\\")));
+        var packageName = basePath.substring(lastSlash + 1);
+        var tgaFileName = packageName + ".tga";
+
+        var packageFonts:Array<Dynamic> = [];
+        for (i in 0...faces.length) {
+            var face = faces[i];
+            var source = i < sources.length ? sources[i] : null;
+            packageFonts.push({
+                name: face.fontName,
+                size: face.fontSize,
+                sourceName: source != null ? source.name : face.fontName + ".ttf",
+                sourceBase64: source != null ? source.sourceBase64 : "",
+                font: _buildFaceJson(face, tgaFileName).font
+            });
+        }
+
+        var packageJson = {
+            bmfg: {
+                version: 1,
+                atlas: packageName + ".tga",
+                width: atlasWidth,
+                height: atlasHeight
+            },
+            fonts: packageFonts
+        };
+
+        File.saveContent(basePath + ".json", Json.stringify(packageJson, null, "  "));
+        trace("BakedFontData: Saved multi-font package to " + basePath + ".json");
+        trace("BakedFontData: Saved shared atlas to " + tgaPath);
+    }
+
     // ── Internal ──────────────────────────────────────────────────────────────
 
     private function _exportFace(face:BakedFace, atlasFileName:String, jsonPath:String):Void {
-        var jsonData = {
+        var jsonData = _buildFaceJson(face, atlasFileName);
+        var jsonString = Json.stringify(jsonData, null, "  ");
+        File.saveContent(jsonPath, jsonString);
+        trace("BakedFontData: Saved face JSON to " + jsonPath);
+    }
+
+    private function _buildFaceJson(face:BakedFace, atlasFileName:String):Dynamic {
+        return {
             font: {
                 info: {
                     "_face": face.fontName,
@@ -144,9 +186,5 @@ class BakedFontData {
                 }
             }
         };
-
-        var jsonString = Json.stringify(jsonData, null, "  ");
-        File.saveContent(jsonPath, jsonString);
-        trace("BakedFontData: Saved face JSON to " + jsonPath);
     }
 }

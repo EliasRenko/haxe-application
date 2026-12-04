@@ -121,14 +121,14 @@ class FontBaker {
         for (i in 0...atlasPixels.length)
             atlasPixels[i] = atlasPixels[i] >= 128 ? 255 : 0;
 
-        // ── Convert to RGBA ───────────────────────────────────────────────────
+        // Premultiplied white RGBA for TileManager's blend mode.
         var rgbaPixels = new haxe.io.UInt8Array(atlasWidth * atlasHeight * 4);
         for (i in 0...atlasPixels.length) {
             var a = atlasPixels[i];
             var idx = i * 4;
-            rgbaPixels[idx + 0] = 255;
-            rgbaPixels[idx + 1] = 255;
-            rgbaPixels[idx + 2] = 255;
+            rgbaPixels[idx + 0] = a;
+            rgbaPixels[idx + 1] = a;
+            rgbaPixels[idx + 2] = a;
             rgbaPixels[idx + 3] = a;
         }
         var textureData = new TextureData(rgbaPixels, 4, atlasWidth, atlasHeight, true);

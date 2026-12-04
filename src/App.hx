@@ -6,6 +6,7 @@ import PostProcessing;
 
 class App extends Runtime {
     // Publics
+    public var active(get, null):Bool;
     public var audio(get, null):Audio;
     public var input(get, null):Input;
     public var resources(get, null):Resources;
@@ -16,6 +17,7 @@ class App extends Runtime {
     public var currentState:State = null;
 
     // Privates
+    private var __active:Bool = false;
     private var __audio:Audio;
     private var __input:Input;
     private var __resources:Resources;
@@ -48,6 +50,7 @@ class App extends Runtime {
         __lastTime = getTicks() / 1000.0;
         
         __postProcessing = new PostProcessing(__renderer);
+        __active = true;
     }
 
     override function release():Void {
@@ -381,6 +384,10 @@ class App extends Runtime {
 	}
 
 	// Getters and setters
+    public function get_active():Bool {
+        return __active;
+    }
+
 	private function get_audio():Audio {
 		return __audio;
 	}
