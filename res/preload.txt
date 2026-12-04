@@ -1,6 +1,5 @@
 # Preload configuration file
 # List assets to preload at startup
-# Supported formats: .tga (textures), .vert/.frag (shaders)
 
 # UI
 textures/gui.json
@@ -15,15 +14,8 @@ fonts/nokia.json
 # maps/TestProject.json
 # maps/default.json
 
-# Map textures
-textures/devTiles.tga
-textures/devTiles_alt.tga
-textures/techblocks.tga
-textures/dungeon.tga
-
 # Textures
 textures/dev1.tga
-textures/dev_tiles.tga
 textures/nokiafc22.tga
 textures/gohu11.tga
 textures/gohu14.tga

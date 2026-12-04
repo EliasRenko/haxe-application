@@ -36,9 +36,9 @@ class App extends Runtime {
 
         __audio = new Audio(this);
         __resources = new Resources(this);
-        __input = new Input(this);
-        __renderer = new __Renderer(this);
-
+        __input = new Input();
+        __renderer = new Renderer(this);
+        
         Logger.logDebug(LogCategory.APP, "App initialized");
 
         preloadResources();
@@ -71,7 +71,6 @@ class App extends Runtime {
         __postProcessing = null;
         __renderer.release();
         __renderer = null;
-        Logger.release();
 
         super.release();
     }
@@ -407,22 +406,4 @@ class App extends Runtime {
     private function get_states():SlotArray<State> {
         return __states;
     }
-}
-
-private class __Renderer extends Renderer {
-    // Publics
-    //public var app(get, null):App;
-
-    // Privates
-    //private var __app:App;
-
-    public function new(app:App) {
-        //__app = app;
-        super(app);
-    }
-
-    // Getters and setters
-    // private function get_app():App {
-    //     return __app;
-    // }
 }

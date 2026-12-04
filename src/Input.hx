@@ -10,13 +10,10 @@ class Input {
     public var mouse(get, null):Mouse;
 
     // Privates
-    private var __app:App;
     private var __keyboard:Keyboard;
     private var __mouse:Mouse;
 
-    public function new(app:App) {
-        __app = app;
-
+    public function new() {
         __keyboard = new Keyboard();
         __mouse = new Mouse();
     }
