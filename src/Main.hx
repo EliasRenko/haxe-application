@@ -1,6 +1,7 @@
 package;
 
 import states.GUITestState;
+import states.VisualTestState;
 import states.MenuState;
 import states.PhysicsState;
 import display.ScanlineScreenPass;
@@ -28,6 +29,7 @@ class Main {
 
         app.addState(new MenuState(app));
         app.addState(new GUITestState(app));
+        app.addState(new VisualTestState(app));
         app.addState(new PhysicsState(app));
         #if cpp
         app.addState(new states.FontEditor(app));

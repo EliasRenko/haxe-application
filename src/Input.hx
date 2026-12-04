@@ -4,7 +4,6 @@ import input.Keyboard;
 import input.Mouse;
 
 class Input {
-
     // Publics
     public var keyboard(get, null):Keyboard;
     public var mouse(get, null):Mouse;
