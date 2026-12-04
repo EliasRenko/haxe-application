@@ -1,6 +1,7 @@
 package;
 
-import Log.LogCategory;
+import Logger;
+import Logger.LogCategory;
 import ds.SlotArray;
 import PostProcessing;
 
@@ -10,7 +11,6 @@ class App extends Runtime {
     public var audio(get, null):Audio;
     public var input(get, null):Input;
     public var resources(get, null):Resources;
-    public var log(get, null):Log;
     public var renderer(get, null):Renderer;
     public var postProcessing(get, null):PostProcessing;
     public var states(get, null):SlotArray<State>;
@@ -23,7 +23,6 @@ class App extends Runtime {
     private var __resources:Resources;
     private var __renderer:Renderer;
     private var __postProcessing:PostProcessing;
-    private var __log:Log;
     private var __states:SlotArray<State> = new SlotArray<State>();
     private var __lastTime:Float = 0.0;
     private var __currentTime:Float = 0.0;
@@ -33,16 +32,14 @@ class App extends Runtime {
     }
 
     override function init():Void {
-        __log = new Log(this #if debug , true #end);
-        
         super.init();
 
         __audio = new Audio(this);
         __resources = new Resources(this);
         __input = new Input(this);
-        __renderer = new Renderer(this);
+        __renderer = new __Renderer(this);
 
-        __log.debug(LogCategory.APP, "App initialized in debug mode");
+        Logger.logDebug(LogCategory.APP, "App initialized");
 
         preloadResources();
 
@@ -62,7 +59,7 @@ class App extends Runtime {
         __states = null;
         currentState = null;
 
-        saveBytes("output.txt", __log.logHistory);
+        saveBytes("output.txt", Logger.logHistory);
 
         __audio.release();
         __audio = null;
@@ -74,21 +71,20 @@ class App extends Runtime {
         __postProcessing = null;
         __renderer.release();
         __renderer = null;
-        __log.release();
-        __log = null;
+        Logger.release();
 
         super.release();
     }
 
     public function addState(state:State):State {
         if (state == null) {
-            __log.warn(LogCategory.APP,"Warning: Attempted to add null state");
+            Logger.logWarn(LogCategory.APP,"Warning: Attempted to add null state");
             return null;
         }
         
         var id = __states.add(state);
         @:privateAccess state.__id = id;
-        __log.info(LogCategory.APP,"Added state '" + state.name + "' to app");
+        Logger.logInfo(LogCategory.APP,"Added state '" + state.name + "' to app");
         state.init();
         
         // If no current state, make this the current one
@@ -106,7 +102,7 @@ class App extends Runtime {
         if (id < 0) return false;
         
         __states.remove(id);
-        __log.info(LogCategory.APP, "Removed state '" + state.name + "' from app");
+        Logger.logInfo(LogCategory.APP, "Removed state '" + state.name + "' from app");
         
         // Deactivate if it was the current state
         if (currentState == state) {
@@ -155,7 +151,7 @@ class App extends Runtime {
         }
         
         if (!stateExists) {
-            __log.warn(LogCategory.APP, "Warning: Attempted to switch to state '" + state.name + "' that is not in states array");
+            Logger.logWarn(LogCategory.APP, "Warning: Attempted to switch to state '" + state.name + "' that is not in states array");
             return false;
         }
         
@@ -168,7 +164,7 @@ class App extends Runtime {
         currentState = state;
         currentState.onActivate();
 
-        __log.info(LogCategory.APP, "Switched to state '" + state.name + "'");
+        Logger.logInfo(LogCategory.APP, "Switched to state '" + state.name + "'");
 
         return true;
     }
@@ -179,7 +175,7 @@ class App extends Runtime {
                 return switchToState(state);
             }
         }
-        __log.warn(LogCategory.APP, "Warning: State '" + name + "' not found");
+        Logger.logWarn(LogCategory.APP, "Warning: State '" + name + "' not found");
         return false;
     }
     
@@ -238,20 +234,20 @@ class App extends Runtime {
     override function onKeyDown(keycode:Int, scancode:Int, repeat:Bool, mod:Int, windowId:Int):Void {
         #if use_keycode
         @:privateAccess __input.keyboard.onKeyDown(keycode, repeat, mod);
-        log.info(LogCategory.INPUT, "Key down: " + keycode);
+        Logger.logInfo(LogCategory.INPUT, "Key down: " + keycode);
         #else
         @:privateAccess __input.keyboard.onKeyDown(scancode, repeat, mod);
-        log.info(LogCategory.INPUT, "Key down: " + scancode);
+        Logger.logInfo(LogCategory.INPUT, "Key down: " + scancode);
         #end
     }
 
     override function onKeyUp(keycode:Int, scancode:Int, repeat:Bool, mod:Int, windowId:Int):Void {
         #if use_keycode
         @:privateAccess __input.keyboard.onKeyUp(keycode, repeat, mod);
-        log.info(LogCategory.INPUT, "Key up: " + keycode);
+        Logger.logInfo(LogCategory.INPUT, "Key up: " + keycode);
         #else
         @:privateAccess __input.keyboard.onKeyUp(scancode, repeat, mod);
-        log.info(LogCategory.INPUT, "Key up: " + scancode);
+        Logger.logInfo(LogCategory.INPUT, "Key up: " + scancode);
         #end
     }
 
@@ -277,7 +273,7 @@ class App extends Runtime {
         button -= 1;
         #end
         @:privateAccess __input.mouse.onButtonDown(x, y, button);
-        log.info(LogCategory.INPUT, "Mouse button " + button + " down at (" + x + ", " + y + ")");
+        Logger.logInfo(LogCategory.INPUT, "Mouse button " + button + " down at (" + x + ", " + y + ")");
     }
 
     override function onMouseButtonUp(x:Float, y:Float, button:Int, windowId:Int):Void {
@@ -285,7 +281,7 @@ class App extends Runtime {
         button -= 1;
         #end
         @:privateAccess __input.mouse.onButtonUp(x, y, button);
-        log.info(LogCategory.INPUT, "Mouse button " + button + " up at (" + x + ", " + y + ")");
+        Logger.logInfo(LogCategory.INPUT, "Mouse button " + button + " up at (" + x + ", " + y + ")");
     }
 
     override function onMouseMotion(x:Float, y:Float, xrel:Float, yrel:Float, windowId:Int):Void {
@@ -373,13 +369,13 @@ class App extends Runtime {
 			}
 
 			Promise.all(files).then(function(results:Array<Dynamic>) {
-				__log.info(LogCategory.APP, "Successfully preloaded " + results.length + " assets");
+				Logger.logInfo(LogCategory.APP, "Successfully preloaded " + results.length + " assets");
 			}).onError(function(error:String) {
-				__log.error(LogCategory.APP, "Failed to preload some assets: " + error);
+				Logger.logError(LogCategory.APP, "Failed to preload some assets: " + error);
 			});
 
 		}).onError(function(error:String) {
-			__log.error(LogCategory.APP, "Failed to load preload.txt: " + error);
+			Logger.logError(LogCategory.APP, "Failed to load preload.txt: " + error);
 		});
 	}
 
@@ -400,10 +396,6 @@ class App extends Runtime {
         return __resources;
     }
 
-    private function get_log():Log {
-        return __log;
-    }
-
     private function get_renderer():Renderer {
         return __renderer;
     }
@@ -415,4 +407,22 @@ class App extends Runtime {
     private function get_states():SlotArray<State> {
         return __states;
     }
+}
+
+private class __Renderer extends Renderer {
+    // Publics
+    //public var app(get, null):App;
+
+    // Privates
+    //private var __app:App;
+
+    public function new(app:App) {
+        //__app = app;
+        super(app);
+    }
+
+    // Getters and setters
+    // private function get_app():App {
+    //     return __app;
+    // }
 }

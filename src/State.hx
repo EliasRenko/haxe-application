@@ -1,6 +1,7 @@
 package;
 
-import Log.LogCategory;
+import Logger;
+import Logger.LogCategory;
 import Entity;
 import Camera;
 import App;
@@ -36,7 +37,7 @@ class State {
         this.camera = new Camera();
         resetCamera();
         
-        app.log.debug(LogCategory.STATE, "Created state '" + name + "' with ID " + id + " and camera");
+        Logger.logDebug(LogCategory.STATE, "Created state '" + name + "' with ID " + id + " and camera");
     }
     
     /**
@@ -72,12 +73,12 @@ class State {
         // Debug control: Toggle camera debug mode with 'C' key
         // if (app.input.keyboard.released(Scancode.C)) {
         //     __cameraDebug = !__cameraDebug;
-        //     app.log.debug(LogCategory.SYSTEM, "Camera debug mode: " + (__cameraDebug ? "ON" : "OFF"));
+        //     Logger.logDebug(LogCategory.SYSTEM, "Camera debug mode: " + (__cameraDebug ? "ON" : "OFF"));
         // }
 
         // if (app.input.keyboard.released(Scancode.R)) {
         //     resetCamera();
-        //     app.log.debug(LogCategory.SYSTEM, "Camera reset to default position");
+        //     Logger.logDebug(LogCategory.SYSTEM, "Camera reset to default position");
         // }
 
         // // If camera debug mode is active, allow camera movement with arrow keys
@@ -86,7 +87,7 @@ class State {
         //     var moveSpeed:Float = 1000.0 * deltaTime;
         //     if (app.input.keyboard.check(Scancode.A)) {
         //         camera.x -= moveSpeed;
-        //         //app.log.debug(LogCategory.SYSTEM, "DeltaTime: " + deltaTime);
+        //         //Logger.logDebug(LogCategory.SYSTEM, "DeltaTime: " + deltaTime);
         //     }
         //     if (app.input.keyboard.check(Scancode.D)) {
         //         camera.x += moveSpeed;
@@ -151,7 +152,7 @@ class State {
         entities.push(entity);
         entity.state = this;
         
-        app.log.debug(LogCategory.STATE, "Added entity '" + entity.id + "' to state '" + name + "'");
+        Logger.logDebug(LogCategory.STATE, "Added entity '" + entity.id + "' to state '" + name + "'");
         return entity;
     }
     
@@ -165,7 +166,7 @@ class State {
         if (removed) {
             physics.removeEntity(entity);
             entity.state = null;
-            app.log.debug(LogCategory.STATE, "Removed entity '" + entity.id + "' from state '" + name + "'");
+            Logger.logDebug(LogCategory.STATE, "Removed entity '" + entity.id + "' from state '" + name + "'");
         }
         return removed;
     }
@@ -233,12 +234,12 @@ class State {
 
     public function onActivate():Void {
         __active = true;
-        app.log.debug(LogCategory.STATE, "State '" + name + "' activated");
+        Logger.logDebug(LogCategory.STATE, "State '" + name + "' activated");
     }
 
     public function onDeactivate():Void {
         __active = false;
-        app.log.debug(LogCategory.STATE, "State '" + name + "' deactivated");
+        Logger.logDebug(LogCategory.STATE, "State '" + name + "' deactivated");
     }
 
     public function onWindowResized(width:Int, height:Int):Void {}

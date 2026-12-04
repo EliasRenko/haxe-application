@@ -16,7 +16,8 @@ import loaders.FontLoader;
 import ScanCode;
 import Audio;
 import data.SoundData;
-import Log.LogCategory;
+import Logger;
+import Logger.LogCategory;
 
 /**
  * MenuState - Main menu screen
@@ -80,7 +81,7 @@ class MenuState extends State {
             backgroundMusic.volume = 0.4;
             backgroundMusic.setLoops(-1);
         }).onError(function(error:String) {
-            app.log.error(LogCategory.RENDERER, "Failed to load menu music: " + error);
+            Logger.logError(LogCategory.RENDERER, "Failed to load menu music: " + error);
         });
     }
 

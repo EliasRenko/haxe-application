@@ -3,11 +3,12 @@ package gui;
 import gui.Canvas;
 import gui.TextBox;
 import gui.Window;
+import Logger;
 
 /**
  * DebugConsole — an in-game console overlay.
  *
- * Displays all messages routed through `App.log` and Haxe `trace()` calls.
+ * Displays all messages routed through `Logger` and Haxe `trace()` calls.
  * Toggle visibility with the grave key (~) in MenuState.
  */
 class DebugConsole {
@@ -44,8 +45,8 @@ class DebugConsole {
         __textBox.autoScroll = true;
         __window.addControl(__textBox);
 
-        // ── Hook into app.log ─────────────────────────────────────────────────
-        __app.log.onMessage = function(msg:String) {
+        // ── Hook into Logger ─────────────────────────────────────────────────
+        Logger.onMessage = function(msg:String) {
             __textBox.append(msg);
         };
 
@@ -61,7 +62,7 @@ class DebugConsole {
         };
 
         // ── Seed with existing log history ────────────────────────────────────
-        var history = __app.log.logHistory;
+        var history = Logger.logHistory;
         if (history != null && history.length > 0) {
             for (line in history.split("\n")) {
                 if (line.length > 0) __textBox.append(line);
