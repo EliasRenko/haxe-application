@@ -214,19 +214,21 @@ class App extends Runtime {
     }
 
     override function render():Void {
-        __renderer.render();
-        __postProcessing.render(__renderer, function():Void {
-            if (currentState != null && currentState.active) {
-                currentState.preRender(__renderer);
-                try {
+        __renderer.beginFrame();
+        try {
+            __postProcessing.render(__renderer, function():Void {
+                if (currentState != null && currentState.active) {
+                    currentState.preRender(__renderer);
                     currentState.render(__renderer);
-                } catch (error:Dynamic) {
-            __renderer.resetViewport();
-                    throw error;
                 }
+            });
+        } catch (error:Dynamic) {
+            __renderer.resetViewport();
+            __renderer.endFrame();
+            throw error;
+        }
         __renderer.resetViewport();
-            }
-        });
+        __renderer.endFrame();
     }
 
     // Keyboard event handlers
