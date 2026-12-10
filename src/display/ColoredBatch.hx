@@ -56,15 +56,29 @@ class ColoredBatch extends DisplayObject {
 
         shader.setUniform("uMatrix", renderer.matrix.data);
         var programInfo = renderer.getProgramInfo(shader.programInfoIndex);
-        renderer.useProgram(programInfo);
-        renderer.bindBuffers(__bufferId, programInfo.vertexStride);
-        renderer.setBlendFunction(blending.source, blending.destination);
-        renderer.renderUniforms(programInfo, shader);
 
         if (useIndices && indexCount > 0) {
-            renderer.drawElements(mode, indexCount);
+            renderer.submit(
+                programInfo,
+                shader,
+                __bufferId,
+                mode,
+                indexCount,
+                blending.source,
+                blending.destination
+            );
         } else {
-            renderer.drawArrays(mode, 0, vertexCount);
+            renderer.submit(
+                programInfo,
+                shader,
+                __bufferId,
+                mode,
+                vertexCount,
+                blending.source,
+                blending.destination,
+                false,
+                0
+            );
         }
     }
 

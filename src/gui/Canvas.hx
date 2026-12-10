@@ -1221,18 +1221,15 @@ private class UIBatch extends DisplayObject {
         shader.setUniform("uMatrix", finalMatrix.data);
 
         var programInfo = renderer.getProgramInfo(shader.programInfoIndex);
-
-        renderer.useProgram(programInfo);
-        renderer.bindBuffers(__bufferId, programInfo.vertexStride);
-
-        renderer.setBlendFunction(
+        renderer.submit(
+            programInfo,
+            shader,
+            __bufferId,
+            mode,
+            __indicesToRender,
             blending.source,
             blending.destination
         );
-
-        renderer.renderUniforms(programInfo, shader);
-
-        renderer.drawElements(mode, __indicesToRender);
     }
 }
 

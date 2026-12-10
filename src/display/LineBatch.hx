@@ -66,11 +66,17 @@ class LineBatch extends DisplayObject {
 
         shader.setUniform("uMatrix", renderer.matrix.data);
         var programInfo = renderer.getProgramInfo(shader.programInfoIndex);
-        renderer.useProgram(programInfo);
-        renderer.bindBuffers(__bufferId, programInfo.vertexStride);
-        renderer.setBlendFunction(blending.source, blending.destination);
-        renderer.renderUniforms(programInfo, shader);
-        renderer.drawArrays(mode, 0, __verticesToRender);
+        renderer.submit(
+            programInfo,
+            shader,
+            __bufferId,
+            mode,
+            __verticesToRender,
+            blending.source,
+            blending.destination,
+            false,
+            0
+        );
 
         if (!persistent) {
             lineCount = 0;
