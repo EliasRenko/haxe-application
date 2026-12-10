@@ -41,17 +41,14 @@ import data.Shader;
         vec4 color;
 
         if (TexIndex < 0.5) {
-            // Sprite atlas (texture unit 0)
             color = texture(uTexture, TexCoord);
         } else {
-            // Font atlas (texture unit 1) — same alpha-mask decode as text.frag
             vec4 s = texture(uFont, TexCoord);
             float mask = s.r * s.a;
             color = vec4(1.0, 1.0, 1.0, mask);
         }
 
         if (color.a < 0.01) discard;
-
         FragColor = color * Color;
     }
 ")

@@ -8,9 +8,11 @@ import gui.ScrollableContainer;
 import gui.ControlEventType;
 import display.ColoredBatch;
 import display.LineBatch;
+import display.TileManager;
 import loaders.FontLoader;
 import GL;
 import ScanCode;
+import sys.io.File;
 
 /**
  * Visual test state for the initial OpenGL window and frame catalog.
@@ -165,7 +167,8 @@ class VisualTestState extends State {
         "DBG-03 Upload counts",
         "DBG-04 State-change count",
         "DBG-05 Live resource count",
-        "DBG-06 Diagnostics toggle"
+        "DBG-06 Diagnostics toggle",
+        "P2-01 Dynamic/Stream benchmark"
     ];
 
     private static final CLEAR_NAMES:Array<String> = ["Red", "Green", "Blue", "Black", "White"];
@@ -180,6 +183,18 @@ class VisualTestState extends State {
     private var canvas:Canvas;
     private var lineBatch:LineBatch;
     private var geometryBatch:ColoredBatch;
+    private var benchmarkDynamic:TileManager;
+    private var benchmarkStream:TileManager;
+    private var benchmarkEnabled:Bool = false;
+    private var benchmarkElapsed:Float = 0.0;
+    private var benchmarkFrames:Int = 0;
+    private var benchmarkMode:Int = 0;
+    private var benchmarkDynamicFrames:Int = 0;
+    private var benchmarkStreamFrames:Int = 0;
+    private var benchmarkDynamicCpuMs:Float = 0.0;
+    private var benchmarkStreamCpuMs:Float = 0.0;
+    private var benchmarkLastPhase:Int = -1;
+    private var benchmarkLog:String = "";
     private var testIndex:Int = 0;
     private var clearIndex:Int = 0;
     private var titleLabel:Label;
@@ -211,6 +226,17 @@ class VisualTestState extends State {
 
         lineBatch = new LineBatch(renderer, false);
         geometryBatch = new ColoredBatch(renderer);
+
+        benchmarkDynamic = new TileManager(renderer, spriteTexture, 1000, Dynamic);
+        benchmarkStream = new TileManager(renderer, spriteTexture, 1000, Stream);
+        var dynamicRegion = benchmarkDynamic.defineRegion(0, 0, 32, 32);
+        var streamRegion = benchmarkStream.defineRegion(0, 0, 32, 32);
+        for (i in 0...1000) {
+            var x = 280 + (i % 40) * 10;
+            var y = 115 + Std.int(i / 40) * 10;
+            benchmarkDynamic.addTile(x, y, 8, 8, dynamicRegion);
+            benchmarkStream.addTile(x, y, 8, 8, streamRegion);
+        }
 
         buildUI();
         showTest(0);
@@ -264,6 +290,24 @@ class VisualTestState extends State {
         testIndex = (index + TEST_NAMES.length) % TEST_NAMES.length;
         titleLabel.text = TEST_NAMES[testIndex];
         elapsed = 0;
+        if (testIndex == 143) {
+            trace("P2 benchmark selected");
+            app.renderer.diagnostics.enabled = true;
+            benchmarkEnabled = true;
+            benchmarkElapsed = 0;
+            benchmarkFrames = 0;
+            benchmarkMode = 0;
+            benchmarkDynamicFrames = 0;
+            benchmarkStreamFrames = 0;
+            benchmarkDynamicCpuMs = 0;
+            benchmarkStreamCpuMs = 0;
+            benchmarkLastPhase = -1;
+            benchmarkLog = "P2-01 Dynamic/Stream renderer diagnostics\n";
+            File.saveContent("renderer-output.txt", benchmarkLog);
+        } else {
+            app.renderer.diagnostics.enabled = false;
+            benchmarkEnabled = false;
+        }
 
         switch (testIndex) {
             case 0:
@@ -369,7 +413,67 @@ class VisualTestState extends State {
             cycleClear();
         }
 
+        if (testIndex == 143) updateBenchmark(deltaTime, app.renderer);
         updateFrameLabel();
+    }
+
+    private function updateBenchmark(deltaTime:Float, renderer:Renderer):Void {
+        var cpuStart = haxe.Timer.stamp();
+        benchmarkElapsed += deltaTime;
+        benchmarkFrames++;
+        var phaseFrames = 180;
+        benchmarkMode = Std.int(benchmarkFrames / phaseFrames) % 2;
+        if (benchmarkMode != benchmarkLastPhase) {
+            benchmarkLastPhase = benchmarkMode;
+            var modeName = benchmarkMode == 0 ? "Dynamic" : "Stream";
+            var diagnostic = renderer.diagnostics;
+            trace("P2 benchmark phase=" + modeName
+                + " frames=" + benchmarkFrames
+                + " draws=" + diagnostic.drawCalls
+                + " uploads=" + diagnostic.bufferUploads
+                + " orphan=" + diagnostic.orphanUploads
+                + " vertexBytes=" + diagnostic.uploadedVertexBytes
+                + " indexBytes=" + diagnostic.uploadedIndexBytes);
+            exportBenchmarkSnapshot(renderer);
+        }
+        if (benchmarkMode == 0) benchmarkDynamicFrames++;
+        else benchmarkStreamFrames++;
+
+        var time = benchmarkElapsed;
+        var manager = benchmarkMode == 0 ? benchmarkDynamic : benchmarkStream;
+        var i = 0;
+        for (tile in manager.getTiles()) {
+            tile.x = 280 + (i % 40) * 10 + Math.sin(time * 2 + i * 0.01) * 2;
+            tile.y = 115 + Std.int(i / 40) * 10 + Math.cos(time * 2 + i * 0.01) * 2;
+            i++;
+        }
+        manager.markDirty();
+        var cpuEnd = haxe.Timer.stamp();
+        var cpuMs = (cpuEnd - cpuStart) * 1000.0;
+        if (benchmarkMode == 0) benchmarkDynamicCpuMs += cpuMs;
+        else benchmarkStreamCpuMs += cpuMs;
+        if (benchmarkFrames % 60 == 0) exportBenchmarkSnapshot(renderer);
+    }
+
+    private function exportBenchmarkSnapshot(renderer:Renderer):Void {
+        var diagnostic = renderer.diagnostics;
+        var modeName = benchmarkMode == 0 ? "Dynamic" : "Stream";
+        var cpuTotal = benchmarkMode == 0 ? benchmarkDynamicCpuMs : benchmarkStreamCpuMs;
+        var cpuFrames = benchmarkMode == 0 ? benchmarkDynamicFrames : benchmarkStreamFrames;
+        var cpuAvg = cpuFrames > 0 ? cpuTotal / cpuFrames : 0;
+        benchmarkLog += "frame=" + benchmarkFrames
+            + " mode=" + modeName
+            + " cpuAvgMs=" + Std.string(Math.round(cpuAvg * 100) / 100)
+            + " drawCalls=" + diagnostic.drawCalls
+            + " bufferUploads=" + diagnostic.bufferUploads
+            + " orphanUploads=" + diagnostic.orphanUploads
+            + " vertexBytes=" + diagnostic.uploadedVertexBytes
+            + " indexBytes=" + diagnostic.uploadedIndexBytes
+            + " liveBuffers=" + diagnostic.liveBuffers
+            + " liveTextures=" + diagnostic.liveTextures
+            + "\n";
+        File.saveContent("renderer-output.txt", benchmarkLog);
+        diagnostic.export("renderer-snapshot.txt");
     }
 
     private function updateFrameLabel():Void {
@@ -381,6 +485,17 @@ class VisualTestState extends State {
         var diagnostic = app.renderer.diagnostics;
 
         switch (testIndex) {
+            case 143:
+                var modeName = benchmarkMode == 0 ? "Dynamic" : "Stream";
+                var cpuTotal = benchmarkMode == 0 ? benchmarkDynamicCpuMs : benchmarkStreamCpuMs;
+                var cpuFrames = benchmarkMode == 0 ? benchmarkDynamicFrames : benchmarkStreamFrames;
+                var cpuAvg = cpuFrames > 0 ? cpuTotal / cpuFrames : 0;
+                frameLabel.text = "mode=" + modeName
+                    + "  elapsed=" + Std.string(Math.round(benchmarkElapsed * 10) / 10) + "s"
+                    + "  cpuAvg=" + Std.string(Math.round(cpuAvg * 100) / 100) + "ms"
+                    + "  draws=" + diagnostic.drawCalls
+                    + "  uploads=" + diagnostic.bufferUploads
+                    + "  bytes=" + (diagnostic.uploadedVertexBytes + diagnostic.uploadedIndexBytes);
             case 1:
                 frameLabel.text = "logical " + size.x + "x" + size.y
                     + "  backing " + pixels.x + "x" + pixels.y
@@ -627,7 +742,10 @@ class VisualTestState extends State {
 
         drawGrid(x, y, width, height, 16, [0.35, 0.38, 0.42, 1.0]);
 
-        if (testIndex >= 19 && testIndex <= 28) {
+        if (testIndex == 143) {
+            var manager = benchmarkMode == 0 ? benchmarkDynamic : benchmarkStream;
+            manager.render(renderer);
+        } else if (testIndex >= 19 && testIndex <= 28) {
             geometryBatch.clear();
             geometryBatch.mode = testIndex == 28 ? GL.LINE_STRIP : GL.TRIANGLES;
             geometryBatch.useIndices = false;
